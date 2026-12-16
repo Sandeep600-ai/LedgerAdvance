@@ -1,7 +1,7 @@
 # Ledger Advance — Project Progress & State Tracker
 
-**Document Version:** 2.6.0  
-**Last Updated:** 2026-11-01 01:28 IST  
+**Document Version:** 2.7.0  
+**Last Updated:** 2026-12-16 17:25 IST  
 **Target Deployment:** Netlify (Static frontend + Serverless Functions)  
 **Open Source Status:** Public GitHub Repository Ready
 
@@ -9,7 +9,7 @@
 
 ## 1. Current Phase
 
-**Phase 15: Security Hardening, Privacy Audit & Open-Source Preparation** (100% Complete & Verified)
+**Phase 16: Live Quote Unification, Budget-Dashboard Sync, Zero-Price Guard & On-Demand Tavily News Refresh** (100% Complete & Verified)
 
 - Phase 1 (Design Tokens & CSS Foundation): **100% Complete**
 - Phase 2 (JavaScript Core: charts, compare, budget, app): **100% Complete**
@@ -26,6 +26,7 @@
 - Phase 13 (Live Stock Price Resolution & Serverless Type Stability): **100% Complete**
 - Phase 14 (Alpha Vantage Fallback Integration & Source Attribution): **100% Complete**
 - Phase 15 (Security Hardening, Privacy Audit & Open-Source Preparation): **100% Complete**
+- Phase 16 (Quote Unification, Budget Sync, Zero-Price Guard & News Refresh): **100% Complete**
 
 ---
 
@@ -45,8 +46,8 @@ All files are verified in the filesystem:
 | [`js/compare.js`](js/compare.js) | Verified Complete | `MAX_SELECTED = 5` supporting comparison of up to 5 stocks simultaneously with FIFO eviction on 6th selection. |
 | [`js/budget.js`](js/budget.js) | Verified Complete | Interactive budget planner with compounding projections and Rule of 72 calculation. |
 | [`js/app.js`](js/app.js) | Verified Complete | Live Indian clock engine, dynamic trading session engine (`_getLatestTradingSessionDate`, `_formatSessionDate`), 4-state market status detection (Live, Pre-Market, After-Hours, Closed), automatic background polling (45s), universal quote synchronization without Netlify-only gating. |
-| [`data/snapshot.json`](data/snapshot.json) | Verified Complete | Authentic market session quotes for all 25 tickers with October 14, 2026 session closes: Nike at `$35.30` (matching Google Search), Apple at `$342.96`, Tesla at `$367.16`, INFY at `$11.48`. |
-| [`data/snapshot.js`](data/snapshot.js) | Verified Complete | Bundled global snapshot object (`window.__LEDGER_SNAPSHOT__`) synchronized with October 14, 2026 session data for instant offline and `file:///` execution. |
+| [`data/snapshot.json`](data/snapshot.json) | Verified Complete | Authentic market session quotes for all 25 tickers (`2026-12-15` session closes: INFY at `$12.48`, TSLA at `$366.18`, NVDA at `$119.22`, AAPL at `$327.68`) plus fresh December 2026 Indian finance news. |
+| [`data/snapshot.js`](data/snapshot.js) | Verified Complete | Bundled global snapshot object (`window.__LEDGER_SNAPSHOT__`) synchronized with `2026-12-15` session data and December 2026 news for instant offline and `file:///` execution. |
 | [`declarations.d.ts`](declarations.d.ts) | Verified Complete | Ambient TypeScript declarations for `@netlify/blobs` and `@netlify/functions`. Located at root level to prevent Netlify treating it as a serverless function. |
 | [`package.json`](package.json) | Verified Complete | Node package manifest declaring `@netlify/blobs`, `@netlify/functions`, and TypeScript dependencies. |
 | [`tsconfig.json`](tsconfig.json) | Verified Complete | TypeScript compiler configuration (ES2022, NodeNext resolution, DOM libs) for Netlify Functions. |
@@ -56,7 +57,8 @@ All files are verified in the filesystem:
 | [`netlify/functions/data.mts`](netlify/functions/data.mts) | Verified Complete | Serverless function serving cached daily snapshot JSON with Blobs storage. |
 | [`netlify/functions/quote-live.mts`](netlify/functions/quote-live.mts) | Verified Complete | Resilient multi-provider live quote function (Twelve Data + Alpha Vantage + snapshot fallback) with 45s TTL cache. |
 | [`netlify/functions/quotes.mts`](netlify/functions/quotes.mts) | Verified Complete | Bulk universe quotes sync endpoint returning latest prices and session metadata. |
-| [`netlify/functions/scheduled/daily-refresh.mts`](netlify/functions/scheduled/daily-refresh.mts) | Verified Complete | Scheduled cron background function (`30 1 * * *`) refreshing Tavily and market quotes. |
+| [`netlify/functions/news-refresh.mts`](netlify/functions/news-refresh.mts) | Verified Complete | On-demand Tavily finance news refresh endpoint with trusted financial domain filtering, Netlify Blobs snapshot update, and fallback cache. |
+| [`netlify/functions/scheduled/daily-refresh.mts`](netlify/functions/scheduled/daily-refresh.mts) | Verified Complete | Scheduled cron background function (`30 1 * * *`) refreshing Tavily and market quotes with zero-price fallback guard. |
 | [`refresh-data.js`](refresh-data.js) | Verified Complete | Standalone Node.js script synchronizing both `data/snapshot.json` and `data/snapshot.js`. |
 
 ---
@@ -110,7 +112,30 @@ All files are verified in the filesystem:
 
 ---
 
-## 5. How to Run & Verify
+## 5. Phase 16: Live Quote Unification, Budget Sync, Zero-Price Guard & News Refresh
+
+### 1. Unified Quote State & Dashboard Consistency (`js/app.js`)
+- Unified `snapshot.universe.INFY` and `snapshot.deepDive.quote` so INFY Hero Price, INR conversion (`#hero-inr-price`), `%` change, Topbar live pill, Watchlist, and Top Gainer/Decliner cards always display identical values.
+- Prevented `_refreshAllQuotes()` from overwriting fresher live quotes (`_liveUpdatedAt`) with stale snapshot data.
+- Updated all 25 tickers in `data/snapshot.json` and `data/snapshot.js` to verified `2026-12-15` market session closes.
+
+### 2. Budget Planner → Dashboard Live Sync (`js/budget.js`, `js/app.js`)
+- Added `App.updateDashboardBudget()` and wired `_onIncomeExpenseChange()` and `Budget.init()` to immediately sync `BUDGET SURPLUS / MO` on the Dashboard (supporting positive, `₹0`, and negative surplus values without hardcoded fallbacks).
+
+### 3. Closed-Market Zero-Price Guard (`quote-live.mts`, `daily-refresh.mts`, `js/app.js`)
+- Added `price > 0` validation across serverless functions and client quote handlers, falling back to `previous_close` or the last valid cached/snapshot close so closed markets never render `$0.00`.
+
+### 4. On-Demand Tavily Market News Refresh (`news-refresh.mts`, `server.ps1`, `index.html`, `js/app.js`)
+- Added `netlify/functions/news-refresh.mts` and `/api/news-refresh` in `server.ps1` (plus `Cache-Control: no-store` for local static assets).
+- Added `#news-refresh-btn` and `#news-source-badge` to `#sec-news` in `index.html`, wired to `refreshMarketNews()` in `js/app.js` to refresh both Market News and the Dashboard news preview.
+
+### 5. Documentation & GitHub Polish (`README.md`, `progress.md`)
+- Updated `README.md` with a centered GitHub header & tech badges, Market News Refresh documentation, Author & Connect links, and `© 2026 Sandeep Kumar. All rights reserved.` footer.
+- Updated `progress.md` to v2.7.0 with Phase 16 technical details and verified file inventory.
+
+---
+
+## 6. How to Run & Verify
 
 1. **Direct Browser Execution (Zero Setup):**
    - Run in PowerShell:

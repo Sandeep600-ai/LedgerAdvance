@@ -537,7 +537,10 @@ const App = (() => {
       heroCard.onclick = () => selectCompany('INFY');
     }
 
-    const price = dd.quote ? (dd.quote.close || 11.48) : 11.48;
+    const ddPrice = dd.quote ? (dd.quote.close > 0 ? dd.quote.close : (dd.quote.previousClose || 0)) : 0;
+    const univInfy = snapshot.universe && snapshot.universe.INFY ? snapshot.universe.INFY : null;
+    const univPrice = univInfy && univInfy.price > 0 ? univInfy.price : 0;
+    const price = univPrice || ddPrice || 11.48;
     const inrVal = price * USD_TO_INR;
 
     if (priceEl) {
@@ -547,8 +550,10 @@ const App = (() => {
       inrEl.textContent = `(₹${inrVal.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })})`;
     }
 
-    if (changeEl && dd.quote) {
-      const pct = dd.quote.changePercent || 0;
+    if (changeEl) {
+      const pct = (univInfy && univInfy.changePercent != null)
+        ? univInfy.changePercent
+        : (dd.quote && dd.quote.changePercent != null ? dd.quote.changePercent : 0);
       changeEl.textContent = (pct >= 0 ? '▲ +' : '▼ ') + Math.abs(pct).toFixed(2) + '%';
       changeEl.className = 'stat-card-delta ' + (pct >= 0 ? 'gain' : 'loss');
     }
@@ -635,16 +640,20 @@ const App = (() => {
       }
     }
 
-    // Budget Surplus
+    // Budget Surplus (synced live from Budget Planner)
+    updateDashboardBudget();
+  }
+
+  function updateDashboardBudget() {
     const budgetEl = document.getElementById('stat-budget-val');
-    if (budgetEl) {
-      let surplus = 32000;
-      if (typeof Budget !== 'undefined' && typeof Budget.currentSurplus === 'function') {
-        const s = Budget.currentSurplus();
-        if (s > 0) surplus = s;
-      }
-      budgetEl.textContent = '₹' + surplus.toLocaleString('en-IN');
+    if (!budgetEl) return;
+    let surplus = 30000;
+    if (typeof Budget !== 'undefined' && typeof Budget.currentSurplus === 'function') {
+      const s = Budget.currentSurplus();
+      if (typeof s === 'number' && !isNaN(s)) surplus = s;
     }
+    budgetEl.textContent = (surplus < 0 ? '-₹' : '₹') + Math.abs(surplus).toLocaleString('en-IN');
+    budgetEl.classList.toggle('loss', surplus < 0);
   }
 
   // ---- Alpha Vantage time series fallback helper ----
@@ -885,6 +894,51 @@ const App = (() => {
     }
   }
 
+  async function refreshMarketNews() {
+    const btn = document.getElementById('news-refresh-btn');
+    const badge = document.getElementById('news-source-badge');
+    const labelEl = btn ? btn.querySelector('span') : null;
+
+    if (btn) btn.disabled = true;
+    if (labelEl) labelEl.textContent = 'Refreshing...';
+
+    try {
+      if (location.protocol !== 'file:') {
+        const endpoints = isNetlify()
+          ? ['/.netlify/functions/news-refresh', '/api/news-refresh']
+          : ['/api/news-refresh', '/.netlify/functions/news-refresh'];
+
+        for (const ep of endpoints) {
+          try {
+            const res = await fetch(ep, { cache: 'no-store' });
+            if (!res.ok) continue;
+            const data = await res.json();
+            if (data && Array.isArray(data.news) && data.news.length > 0) {
+              if (!snapshot) snapshot = { meta: {}, news: [], deepDive: null, universe: {} };
+              snapshot.news = data.news;
+              renderNews();
+              _renderNewsPreview();
+              if (badge) {
+                const timeStr = _getIndianLocalTime();
+                badge.textContent = `Source: ${data.source || 'Tavily News API'} · ${timeStr}`;
+              }
+              return;
+            }
+          } catch (_) {}
+        }
+      }
+      // Fallback: re-render current snapshot news cleanly
+      renderNews();
+      _renderNewsPreview();
+      if (badge) {
+        badge.textContent = `Source: Tavily News Snapshot · ${_getIndianLocalTime()}`;
+      }
+    } finally {
+      if (btn) btn.disabled = false;
+      if (labelEl) labelEl.textContent = 'Refresh';
+    }
+  }
+
   // ---- Helper calculations for dynamic stock details ----
   function _calculateSMA(timeSeries, period = 20) {
     if (!timeSeries || timeSeries.length < 2) return [];
@@ -922,27 +976,39 @@ const App = (() => {
 
   // ---- Apply live quote updates across universe and UI ----
   function _applyLiveQuote(symbol, data) {
-    if (!symbol || !data || data.price == null || data.price <= 0) return;
+    if (!symbol || !data) return;
+    const validPrice = (data.price != null && data.price > 0)
+      ? data.price
+      : (data.previousClose != null && data.previousClose > 0 ? data.previousClose : null);
+    if (validPrice == null) return;
 
     // Update in snapshot.universe
     if (snapshot && snapshot.universe && snapshot.universe[symbol]) {
       const t = snapshot.universe[symbol];
-      t.price = data.price;
+      t.price = validPrice;
       if (data.change != null) t.change = data.change;
       if (data.changePercent != null) t.changePercent = data.changePercent;
-      if (data.previousClose) t.previousClose = data.previousClose;
+      if (data.previousClose && data.previousClose > 0) t.previousClose = data.previousClose;
       if (data.lastMarketSession) t.lastMarketSession = data.lastMarketSession;
+      t._liveUpdatedAt = Date.now();
     }
 
     // Update hero if INFY
-    if (symbol === 'INFY' && snapshot && snapshot.deepDive && snapshot.deepDive.quote) {
-      snapshot.deepDive.quote.close = data.price;
-      if (data.change != null) snapshot.deepDive.quote.change = data.change;
-      if (data.changePercent != null) snapshot.deepDive.quote.changePercent = data.changePercent;
-      if (data.previousClose) snapshot.deepDive.quote.previousClose = data.previousClose;
+    if (symbol === 'INFY') {
+      if (snapshot && snapshot.deepDive && snapshot.deepDive.quote) {
+        snapshot.deepDive.quote.close = validPrice;
+        if (data.change != null) snapshot.deepDive.quote.change = data.change;
+        if (data.changePercent != null) snapshot.deepDive.quote.changePercent = data.changePercent;
+        if (data.previousClose && data.previousClose > 0) snapshot.deepDive.quote.previousClose = data.previousClose;
+      }
       const heroPriceEl = document.getElementById('hero-price');
+      const heroInrEl = document.getElementById('hero-inr-price');
       const heroChangeEl = document.getElementById('hero-change');
-      if (heroPriceEl) heroPriceEl.textContent = Charts.formatPrice(data.price);
+      if (heroPriceEl) heroPriceEl.textContent = Charts.formatPrice(validPrice);
+      if (heroInrEl) {
+        const inrVal = validPrice * USD_TO_INR;
+        heroInrEl.textContent = `(₹${inrVal.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })})`;
+      }
       if (heroChangeEl && data.changePercent != null) {
         const pct = data.changePercent;
         heroChangeEl.textContent = (pct >= 0 ? '▲ +' : '▼ ') + Math.abs(pct).toFixed(2) + '%';
@@ -950,6 +1016,11 @@ const App = (() => {
       }
       _renderLiveHeaderTicker();
     }
+
+    // Keep Top Gainer, Top Decliner, and Watchlist in sync with unified universe
+    const univ = enrichedUniverse();
+    _renderStatCards(univ);
+    _renderWatchlist(univ);
 
     // If user is currently looking at this company, update immediately
     if (activeCompanySymbol === symbol) {
@@ -1301,11 +1372,17 @@ const App = (() => {
                 let updated = false;
                 Object.keys(data).forEach(k => {
                   if (snapshot.universe[k]) {
+                    // Preserve fresher live quote if already updated via quote-live
+                    if (snapshot.universe[k]._liveUpdatedAt) return;
                     const q = data[k];
-                    snapshot.universe[k].price = q.price;
+                    const validPrice = (q.price != null && q.price > 0)
+                      ? q.price
+                      : (q.previousClose != null && q.previousClose > 0 ? q.previousClose : null);
+                    if (validPrice == null) return;
+                    snapshot.universe[k].price = validPrice;
                     if (q.change != null) snapshot.universe[k].change = q.change;
                     if (q.changePercent != null) snapshot.universe[k].changePercent = q.changePercent;
-                    if (q.previousClose) snapshot.universe[k].previousClose = q.previousClose;
+                    if (q.previousClose && q.previousClose > 0) snapshot.universe[k].previousClose = q.previousClose;
                     if (q.lastMarketSession) snapshot.universe[k].lastMarketSession = q.lastMarketSession;
                     updated = true;
                   }
@@ -1313,6 +1390,7 @@ const App = (() => {
                 if (updated) {
                   const univ = enrichedUniverse();
                   _renderStatCards(univ);
+                  _renderWatchlist(univ);
                   if (currentSection === 'company') renderCompany(activeCompanySymbol);
                 }
               }
@@ -1398,6 +1476,11 @@ const App = (() => {
     // Default to dashboard
     switchSection('dashboard');
 
+    const newsRefreshBtn = document.getElementById('news-refresh-btn');
+    if (newsRefreshBtn) {
+      newsRefreshBtn.addEventListener('click', refreshMarketNews);
+    }
+
     // Live polling (automatic periodic background refresh)
     startLivePolling();
 
@@ -1423,6 +1506,7 @@ const App = (() => {
     renderCompany,
     enrichedUniverse,
     TICKER_UNIVERSE,
-    renderDashboard
+    renderDashboard,
+    updateDashboardBudget
   };
 })();

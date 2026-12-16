@@ -398,6 +398,9 @@ const Budget = (() => {
     renderProjectionChart();
     renderRuleOf72();
     renderSummary();
+    if (typeof App !== 'undefined' && typeof App.updateDashboardBudget === 'function') {
+      App.updateDashboardBudget();
+    }
   }
 
   function _onBucketChange() {
@@ -454,6 +457,9 @@ const Budget = (() => {
     renderProjectionChart();
     renderRuleOf72();
     renderSummary();
+    if (typeof App !== 'undefined' && typeof App.updateDashboardBudget === 'function') {
+      App.updateDashboardBudget();
+    }
   }
 
   // ---- Public API ----

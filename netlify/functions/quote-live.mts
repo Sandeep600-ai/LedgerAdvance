@@ -33,14 +33,17 @@ export default async (req: Request, context: Context) => {
         const apiRes = await fetch(apiUrl);
         if (apiRes.ok) {
           const q = await apiRes.json();
-          if (q.status !== "error" && q.close) {
+          const rawClose = parseFloat(q.close || q.price || "0");
+          const rawPrevClose = parseFloat(q.previous_close || "0");
+          const resolvedPrice = rawClose > 0 ? rawClose : rawPrevClose;
+          if (q.status !== "error" && resolvedPrice > 0) {
             result = {
               symbol,
               name: q.name || symbol,
-              price: parseFloat(q.close || q.price || "0"),
+              price: resolvedPrice,
               change: parseFloat(q.change || "0"),
               changePercent: parseFloat(q.percent_change || "0"),
-              previousClose: parseFloat(q.previous_close || "0"),
+              previousClose: rawPrevClose > 0 ? rawPrevClose : resolvedPrice,
               is_market_open: q.is_market_open === true || q.is_market_open === "true",
               lastMarketSession: q.datetime ? q.datetime.split(" ")[0] : "2026-10-14",
               datetime: q.datetime || "",
@@ -59,24 +62,28 @@ export default async (req: Request, context: Context) => {
         if (avRes.ok) {
           const avData = await avRes.json();
           const gq = avData["Global Quote"];
-          if (gq && gq["05. price"]) {
-            const price = parseFloat(gq["05. price"]);
-            const change = parseFloat(gq["09. change"] || "0");
-            const changePct = parseFloat((gq["10. change percent"] || "0").replace("%", ""));
-            const prevClose = parseFloat(gq["08. previous close"] || price.toString());
-            const latestTradingDay = gq["07. latest trading day"] || "2026-10-14";
-            result = {
-              symbol,
-              name: symbol,
-              price,
-              change,
-              changePercent: changePct,
-              previousClose: prevClose,
-              is_market_open: false,
-              lastMarketSession: latestTradingDay,
-              datetime: `${latestTradingDay} 16:00:00`,
-              timestamp: Math.floor(now / 1000)
-            };
+          if (gq) {
+            const rawPrice = parseFloat(gq["05. price"] || "0");
+            const rawPrevClose = parseFloat(gq["08. previous close"] || "0");
+            const price = rawPrice > 0 ? rawPrice : rawPrevClose;
+            if (price > 0) {
+              const change = parseFloat(gq["09. change"] || "0");
+              const changePct = parseFloat((gq["10. change percent"] || "0").replace("%", ""));
+              const prevClose = rawPrevClose > 0 ? rawPrevClose : price;
+              const latestTradingDay = gq["07. latest trading day"] || "2026-10-14";
+              result = {
+                symbol,
+                name: symbol,
+                price,
+                change,
+                changePercent: changePct,
+                previousClose: prevClose,
+                is_market_open: false,
+                lastMarketSession: latestTradingDay,
+                datetime: `${latestTradingDay} 16:00:00`,
+                timestamp: Math.floor(now / 1000)
+              };
+            }
           }
         }
       } catch (_) { /* Fallback to Snapshot Blobs */ }

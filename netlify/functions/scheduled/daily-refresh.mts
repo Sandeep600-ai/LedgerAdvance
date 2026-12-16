@@ -59,11 +59,12 @@ export default async (req: Request) => {
         const rsiRes = await fetch(`https://api.twelvedata.com/rsi?symbol=INFY&interval=1day&time_period=14&outputsize=1&apikey=${twelveDataKey}`);
         const rsiData = await rsiRes.json();
 
+        const resolvedClose = parseFloat(quote.close || quote.price || "0") || parseFloat(quote.previous_close || "0");
         deepDive = {
           symbol: "INFY",
           name: "Infosys Ltd",
           quote: {
-            close: parseFloat(quote.close || "0"),
+            close: resolvedClose > 0 ? resolvedClose : 11.48,
             change: parseFloat(quote.change || "0"),
             changePercent: parseFloat(quote.percent_change || "0"),
             volume: parseInt(quote.volume || "0", 10),

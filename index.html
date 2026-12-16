@@ -307,8 +307,18 @@
               <h2 class="card-title" style="font-size: var(--text-xl);">Indian Equity & Macro Market News</h2>
               <div class="card-subtitle">Live-sourced updates on Sensex, Nifty 50, FII/DII liquidity flows, and corporate developments</div>
             </div>
-            <div class="badge" style="background: var(--bg-page); border: 1px solid var(--border-hairline); padding: 4px 10px; border-radius: var(--radius-full); font-size: var(--text-xs); color: var(--ink-secondary);">
-              Source: Tavily News API
+            <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+              <div id="news-source-badge" class="badge" style="background: var(--bg-page); border: 1px solid var(--border-hairline); padding: 4px 10px; border-radius: var(--radius-full); font-size: var(--text-xs); color: var(--ink-secondary);">
+                Source: Tavily News API
+              </div>
+              <button id="news-refresh-btn" type="button" class="topbar-search-btn" style="display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; font-size: var(--text-xs); border-radius: var(--radius-md); cursor: pointer;" title="Fetch latest finance news via Tavily">
+                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <polyline points="23 4 23 10 17 10"></polyline>
+                  <polyline points="1 20 1 14 7 14"></polyline>
+                  <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
+                </svg>
+                <span>Refresh</span>
+              </button>
             </div>
           </div>
         </div>

@@ -1,4 +1,19 @@
-# LedgerAdvance — Personal Finance & Market Intelligence Dashboard
+<div align="center">
+
+# LedgerAdvance
+
+**Personal Finance & Market Intelligence Dashboard**
+
+Real-Time IST Tracking • Live Equity & Macro News • Custom SVG Technical Charts • 5-Ticker Comparison • 50/30/20 Budget Planner
+
+![Stack](https://img.shields.io/badge/Stack-HTML5%20%C2%B7%20CSS3%20%C2%B7%20ES6%2B-3B82F6?style=flat-square)
+![Charts](https://img.shields.io/badge/Charts-Native%20SVG-10B981?style=flat-square)
+![Serverless](https://img.shields.io/badge/API-Netlify%20Functions-00C7B7?style=flat-square)
+![License](https://img.shields.io/badge/License-MIT-6366F1?style=flat-square)
+
+</div>
+
+---
 
 LedgerAdvance is an advanced, high-performance personal finance dashboard combining live-sourced Indian equity and macroeconomic market news, real-time India Standard Time (IST) tracking, deep technical company analysis with custom SVG charts, a multi-ticker comparison tool supporting up to 5 stocks simultaneously, and a client-side budget planner with long-term compounding growth projections.
 
@@ -19,6 +34,7 @@ The application is engineered as a lightweight, zero-dependency web application 
 
 ### 2. Indian Equity & Macro Market News
 - Dedicated news section pulling real-time market updates covering benchmark indices (Sensex, Nifty 50), institutional liquidity (FII/DII flows), foreign exchange movements, and corporate developments.
+- On-demand **Refresh** button (`#news-refresh-btn`) querying Tavily across trusted financial news outlets and updating both the Market News tab and Dashboard preview with source and timestamp attribution.
 - Clean card presentation displaying publication dates, publisher sources, article snippets, and direct links to original coverage.
 
 ### 3. Company Deep-Dive
@@ -82,6 +98,7 @@ Ledger advance/
 │   └── functions/
 │       ├── declarations.d.ts      # Ambient TypeScript declarations for @netlify/blobs and @netlify/functions
 │       ├── data.mts               # Serverless endpoint serving cached snapshot data
+│       ├── news-refresh.mts       # On-demand Tavily finance news refresh endpoint
 │       ├── quote-live.mts         # Live quote proxy querying Twelve Data with 45-second Blob cache
 │       ├── quotes.mts             # Bulk universe quote synchronization endpoint
 │       └── scheduled/
@@ -126,6 +143,7 @@ Ledger advance/
 - **`netlify/functions/quote-live.mts`**: Resilient live quote proxy endpoint with a 4-tier provider pipeline (Twelve Data primary, Alpha Vantage fallback, Netlify Blobs edge cache with 45s TTL, and snapshot fallback).
 - **`netlify/functions/quotes.mts`**: Bulk universe quote synchronization endpoint returning latest market prices, percentage changes, and session metadata for all 25 tickers.
 - **`netlify/functions/data.mts`**: Serverless function that serves the latest market snapshot data from Netlify Blobs.
+- **`netlify/functions/news-refresh.mts`**: On-demand serverless endpoint that fetches fresh finance news via Tavily across trusted financial domains and updates the Blobs snapshot.
 - **`netlify/functions/scheduled/daily-refresh.mts`**: Scheduled cron function configured to run periodically to refresh market news and technical indicators.
 - **`netlify/functions/declarations.d.ts`**: Ambient TypeScript declaration file providing accurate typings for `@netlify/blobs` and `@netlify/functions`.
 
@@ -225,6 +243,17 @@ Distributed under the **MIT License**. Free to use, modify, and distribute.
 
 ---
 
+## 👤 Author & Connect
+
+**Sandeep Kumar**
+
+- **GitHub:** [github.com/Sandeep600-ai](https://github.com/Sandeep600-ai)
+- **LinkedIn:** [linkedin.com/in/sandeep601](https://www.linkedin.com/in/sandeep601)
+- **Email:** [sndp5432@gmail.com](mailto:sndp5432@gmail.com)
+
+---
+
 <p align="center">
-  <b>LedgerAdvance</b> • Engineered with Vanilla Web Technologies (HTML5 · CSS3 · ES6+ · Native SVG)
+  <b>LedgerAdvance</b> • Engineered with Vanilla Web Technologies (HTML5 · CSS3 · ES6+ · Native SVG)<br/>
+  <sub>© 2026 Sandeep Kumar. All rights reserved.</sub>
 </p>

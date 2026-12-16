@@ -188,6 +188,67 @@ while ($listener.IsListening) {
             continue
         }
 
+        # 5. API Route: /.netlify/functions/news-refresh or /api/news-refresh
+        if ($rawPath -eq ".netlify/functions/news-refresh" -or $rawPath -eq "api/news-refresh") {
+            $newsList = @()
+            $sourceLabel = "Local Snapshot (Set TAVILY_API_KEY for live refresh)"
+            $tavilyKey = $env:TAVILY_API_KEY
+
+            if (-not [string]::IsNullOrWhiteSpace($tavilyKey)) {
+                try {
+                    $body = @{
+                        api_key         = $tavilyKey
+                        query           = "Sensex Nifty 50 Indian stock market FII DII Reserve Bank of India equity markets news"
+                        include_domains = @("economictimes.indiatimes.com", "m.economictimes.com", "moneycontrol.com", "livemint.com", "ndtvprofit.com", "business-standard.com", "cnbctv18.com", "financialexpress.com")
+                        time_range      = "month"
+                        max_results     = 10
+                        search_depth    = "basic"
+                    } | ConvertTo-Json
+                    $tavilyRes = Invoke-RestMethod -Uri "https://api.tavily.com/search" -Method Post -ContentType "application/json" -Body $body -TimeoutSec 15
+                    if ($null -ne $tavilyRes.results -and $tavilyRes.results.Count -gt 0) {
+                        $todayIso = [DateTime]::UtcNow.ToString("yyyy-MM-dd")
+                        foreach ($r in $tavilyRes.results) {
+                            $hostName = "Market News"
+                            try { $hostName = ([System.Uri]$r.url).Host -replace '^(www|m)\.', '' } catch {}
+                            $rawContent = if ($null -ne $r.content) { [string]$r.content } else { "" }
+                            $cleanContent = ($rawContent -replace '\[?\.\.\.\]*', ' ' -replace '#+\s*', '' -replace '\s+', ' ').Trim()
+                            if ($cleanContent.Length -gt 220) { $cleanContent = $cleanContent.Substring(0, 220) + "..." }
+                            $newsList += [PSCustomObject]@{
+                                title       = $r.title
+                                url         = $r.url
+                                snippet     = $cleanContent
+                                source      = $hostName
+                                publishedAt = $todayIso
+                            }
+                        }
+                        $sourceLabel = "Tavily News API"
+                    }
+                } catch {}
+            }
+
+            if ($newsList.Count -eq 0) {
+                $snapshotFile = [System.IO.Path]::Combine($root, "data", "snapshot.json")
+                if ([System.IO.File]::Exists($snapshotFile)) {
+                    $snapJson = [System.IO.File]::ReadAllText($snapshotFile, [System.Text.Encoding]::UTF8) | ConvertFrom-Json
+                    if ($null -ne $snapJson.news) { $newsList = $snapJson.news }
+                }
+            }
+
+            $newsObj = [PSCustomObject]@{
+                news        = $newsList
+                source      = $sourceLabel
+                refreshedAt = [DateTime]::UtcNow.ToString("o")
+            }
+            $respJson = $newsObj | ConvertTo-Json -Depth 6
+            $bytes = [System.Text.Encoding]::UTF8.GetBytes($respJson)
+            $res.ContentType = "application/json; charset=utf-8"
+            $res.ContentLength64 = $bytes.Length
+            $res.StatusCode = 200
+            $res.OutputStream.Write($bytes, 0, $bytes.Length)
+            $res.Close()
+            continue
+        }
+
 
         # 5. Resolve clean safe path (static files)
         $decoded = [System.Uri]::UnescapeDataString($rawPath)
@@ -210,6 +271,7 @@ while ($listener.IsListening) {
             }
 
             $res.ContentType = $mime
+            $res.Headers.Add("Cache-Control", "no-store, no-cache, must-revalidate")
             $res.ContentLength64 = $bytes.Length
             $res.StatusCode = 200
             $res.OutputStream.Write($bytes, 0, $bytes.Length)
