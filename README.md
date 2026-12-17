@@ -61,10 +61,10 @@ The application is engineered as a lightweight, zero-dependency web application 
 - **Multi-Year Compounding Trajectory:** Interactive projections spanning 1 to 30 years with adjustable annualized return rates and inflation adjustments (Nominal vs. Real values).
 - **Rule of 72 Milestone Callout:** Instant calculation of investment doubling periods based on selected expected returns.
 
-### 6. Design System & Theme Engine
+### 6. Design System & Responsive Layout
 - Curated dark and light color palettes defined entirely through CSS custom properties.
-- Normalized CSS Grid layout with strict boundaries to eliminate horizontal overflow across all screen sizes.
-- Smooth transitions, micro-animations, and responsive breakpoints for desktop, laptop, and mobile devices.
+- Normalized CSS Grid layout (`minmax(0, 1fr)` and auto-height mobile topbar) with zero horizontal overflow across desktop, laptop, and mobile viewports.
+- Touch-scrollable comparison tables, non-wrapping status badges, and collision-free native SVG charts.
 
 ---
 

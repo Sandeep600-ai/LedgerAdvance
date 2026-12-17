@@ -95,6 +95,8 @@
   font-weight: var(--weight-bold);
   padding: 3px 8px;
   border-radius: var(--radius-full);
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .stat-card-delta.gain {
@@ -115,10 +117,15 @@
 
 .stat-card-row {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
   gap: var(--space-2);
   flex-wrap: wrap;
+}
+
+.badge {
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 /* ---- Change chip ---- */
@@ -439,6 +446,8 @@
 /* ---- Table (Compare metrics) ---- */
 .table-wrap {
   overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  max-width: 100%;
   border-radius: var(--radius-md);
   border: 1px solid var(--border-hairline);
 }
@@ -504,6 +513,26 @@
 .news-item:last-child {
   border-bottom: none;
   padding-bottom: 0;
+}
+
+.news-item-compact {
+  display: block;
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--border-hairline);
+  color: var(--ink-primary);
+  text-decoration: none;
+  font-size: var(--text-sm);
+  line-height: 1.45;
+  transition: color var(--duration-fast);
+}
+
+.news-item-compact:last-child {
+  border-bottom: none;
+  padding-bottom: 0;
+}
+
+.news-item-compact:hover {
+  color: var(--accent);
 }
 
 .news-source {

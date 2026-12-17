@@ -305,10 +305,10 @@ const Charts = (() => {
     const svg = clearSvg(svgId);
     if (!svg) return;
 
-    const W = 200, H = 110;
+    const W = 200, H = 116;
     svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
 
-    const cx = W / 2, cy = 90, r = 70;
+    const cx = W / 2, cy = 88, r = 68;
     const startAngle = Math.PI;
     const endAngle = 0;
 
@@ -363,8 +363,8 @@ const Charts = (() => {
     }, svg).textContent = 'RSI (14)';
 
     // Scale labels
-    el('text', { x: cx - r - 5, y: cy + 6, 'text-anchor': 'end', 'font-size': '9', fill: 'var(--ink-muted)', 'font-family': 'var(--font-mono)' }, svg).textContent = '0';
-    el('text', { x: cx + r + 5, y: cy + 6, 'text-anchor': 'start', 'font-size': '9', fill: 'var(--ink-muted)', 'font-family': 'var(--font-mono)' }, svg).textContent = '100';
+    el('text', { x: cx - r - 8, y: cy + 14, 'text-anchor': 'middle', 'font-size': '9', fill: 'var(--ink-muted)', 'font-family': 'var(--font-mono)' }, svg).textContent = '0';
+    el('text', { x: cx + r + 8, y: cy + 14, 'text-anchor': 'middle', 'font-size': '9', fill: 'var(--ink-muted)', 'font-family': 'var(--font-mono)' }, svg).textContent = '100';
   }
 
   // ---- Indexed Performance Chart (Compare) ----
@@ -563,7 +563,7 @@ const Charts = (() => {
     svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
 
     const cx = W / 2, cy = H / 2;
-    const r = Math.min(W, H) / 2 - 40;
+    const r = Math.min(W, H) / 2 - 72;
     const n = labels.length;
     const angleStep = (2 * Math.PI) / n;
     const startAngle = -Math.PI / 2;
@@ -694,7 +694,7 @@ const Charts = (() => {
 
     const W = opts.width || 600;
     const H = opts.height || 280;
-    const PAD = { top: 20, right: 80, bottom: 40, left: 70 };
+    const PAD = { top: 20, right: 175, bottom: 40, left: 70 };
     const plotW = W - PAD.left - PAD.right;
     const plotH = H - PAD.top - PAD.bottom;
 
@@ -760,7 +760,7 @@ const Charts = (() => {
 
     // Collision avoidance
     endLabels.sort((a, b) => a.y - b.y);
-    const minGap = 14;
+    const minGap = 15;
     for (let i = 1; i < endLabels.length; i++) {
       if (endLabels[i].y - endLabels[i - 1].y < minGap) {
         endLabels[i].y = endLabels[i - 1].y + minGap;
@@ -768,11 +768,12 @@ const Charts = (() => {
     }
 
     for (const lbl of endLabels) {
+      const shortName = lbl.name.length > 18 ? lbl.name.slice(0, 17) + '…' : lbl.name;
       el('text', {
         x: W - PAD.right + 8, y: lbl.y + 4,
         'font-family': 'var(--font-mono)', 'font-size': '9', 'font-weight': '600',
         fill: lbl.color || 'var(--accent)'
-      }, svg).textContent = `${lbl.name}: ${formatNum(lbl.val)}`;
+      }, svg).textContent = `${shortName}: ${formatNum(lbl.val)}`;
     }
   }
 

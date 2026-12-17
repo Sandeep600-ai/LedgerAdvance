@@ -1,7 +1,7 @@
 # Ledger Advance — Project Progress & State Tracker
 
-**Document Version:** 2.7.0  
-**Last Updated:** 2026-12-16 17:25 IST  
+**Document Version:** 2.8.0  
+**Last Updated:** 2026-12-17 14:15 IST  
 **Target Deployment:** Netlify (Static frontend + Serverless Functions)  
 **Open Source Status:** Public GitHub Repository Ready
 
@@ -9,7 +9,7 @@
 
 ## 1. Current Phase
 
-**Phase 16: Live Quote Unification, Budget-Dashboard Sync, Zero-Price Guard & On-Demand Tavily News Refresh** (100% Complete & Verified)
+**Phase 17: Desktop & Mobile Responsive Layout Audit & SVG Chart Fixes** (100% Complete & Verified)
 
 - Phase 1 (Design Tokens & CSS Foundation): **100% Complete**
 - Phase 2 (JavaScript Core: charts, compare, budget, app): **100% Complete**
@@ -27,6 +27,7 @@
 - Phase 14 (Alpha Vantage Fallback Integration & Source Attribution): **100% Complete**
 - Phase 15 (Security Hardening, Privacy Audit & Open-Source Preparation): **100% Complete**
 - Phase 16 (Quote Unification, Budget Sync, Zero-Price Guard & News Refresh): **100% Complete**
+- Phase 17 (Desktop & Mobile Responsive Layout Audit & SVG Chart Fixes): **100% Complete**
 
 ---
 
@@ -135,7 +136,28 @@ All files are verified in the filesystem:
 
 ---
 
-## 6. How to Run & Verify
+## 6. Phase 17: Desktop & Mobile Responsive Layout Audit & SVG Chart Fixes
+
+### 1. Desktop & Mobile Topbar Fixes (`styles/layout.css`)
+- Widened `.topbar-search-input` (`185px`) on desktop so the search placeholder is never truncated.
+- Updated the `max-width: 768px` breakpoint with `grid-template-rows: auto 1fr` on `.app-shell` and responsive `.topbar` / `.topbar-right` wrapping so the live IST ticker pill and avatar remain fully visible without overlapping `<main>`.
+
+### 2. Badges, Press Releases & Table Scrolling (`styles/components.css`, `index.html`)
+- Added `white-space: nowrap; flex-shrink: 0;` to `.stat-card-delta`, `.badge`, and the `NYSE, USD` badge in `index.html` to prevent 2-line badge wrapping.
+- Styled `.news-item-compact` as stacked block rows with hairline dividers for Company Press Releases.
+- Added `-webkit-overflow-scrolling: touch; max-width: 100%;` to `.table-wrap` for smooth mobile horizontal scrolling in the Compare metrics matrix.
+
+### 3. SVG Chart Label Spacing (`js/charts.js`)
+- Adjusted `drawRSIGauge` scale label coordinates (`y: cy + 14`, `H: 116`) to eliminate arc overlap on `0`.
+- Reduced `drawRadarChart` radius (`Math.min(W, H) / 2 - 72`) so axis labels (`Rev. Growth`, `Profit Margin`) fit cleanly without clipping.
+- Increased `drawProjectionChart` `PAD.right` (`175`) with clean label truncation so Multi-Year Growth Trajectory labels never clip on the right edge.
+
+### 4. Browser Re-Verification (`http://localhost:8080/`)
+- Verified all fixes on both Desktop (`1440×900`) and Mobile (`390×844`) across all five sections with zero horizontal overflow or overlap.
+
+---
+
+## 7. How to Run & Verify
 
 1. **Direct Browser Execution (Zero Setup):**
    - Run in PowerShell:
