@@ -1,7 +1,7 @@
 # Ledger Advance — Project Progress & State Tracker
 
 **Document Version:** 2.8.0  
-**Last Updated:** 2026-12-17 14:15 IST  
+**Last Updated:** 2026-12-17 15:00 IST  
 **Target Deployment:** Netlify (Static frontend + Serverless Functions)  
 **Open Source Status:** Public GitHub Repository Ready
 
@@ -138,14 +138,16 @@ All files are verified in the filesystem:
 
 ## 6. Phase 17: Desktop & Mobile Responsive Layout Audit & SVG Chart Fixes
 
-### 1. Desktop & Mobile Topbar Fixes (`styles/layout.css`)
+### 1. Desktop & Mobile Topbar & Side-Spacing Fixes (`styles/layout.css`)
 - Widened `.topbar-search-input` (`185px`) on desktop so the search placeholder is never truncated.
-- Updated the `max-width: 768px` breakpoint with `grid-template-rows: auto 1fr` on `.app-shell` and responsive `.topbar` / `.topbar-right` wrapping so the live IST ticker pill and avatar remain fully visible without overlapping `<main>`.
+- Tightened `.topbar` and `.content` horizontal padding (`var(--space-4)` on desktop, `var(--space-2)` on mobile) and `.card` padding (`var(--space-3)` under `600px`) to eliminate unused left/right side gaps.
+- Updated the `max-width: 768px` breakpoint with `grid-template-rows: auto 1fr` on `.app-shell` and a compact 2-row `.topbar` layout (`display: contents` on `.topbar-right` with `order`) so the live IST pill, search bar, theme toggle, and avatar fit cleanly without overlapping `<main>`.
 
-### 2. Badges, Press Releases & Table Scrolling (`styles/components.css`, `index.html`)
-- Added `white-space: nowrap; flex-shrink: 0;` to `.stat-card-delta`, `.badge`, and the `NYSE, USD` badge in `index.html` to prevent 2-line badge wrapping.
-- Styled `.news-item-compact` as stacked block rows with hairline dividers for Company Press Releases.
-- Added `-webkit-overflow-scrolling: touch; max-width: 100%;` to `.table-wrap` for smooth mobile horizontal scrolling in the Compare metrics matrix.
+### 2. Cards, Badges, Buckets & Table Scrolling (`styles/components.css`, `index.html`)
+- Added `min-width: 0; max-width: 100%; box-sizing: border-box;` on `.card`, `min-width: 0` on `.company-col-left`/`.company-col-right`/`.budget-col`, and `minmax(0, 1fr)` on responsive grids.
+- Added `white-space: nowrap; flex-shrink: 0;` to `.stat-card-delta`, `.badge`, `NYSE, USD`, and `View All Articles →`.
+- Kept `.bucket-row` in its natural single-row order with compact mobile spacing (`padding: var(--space-2); gap: 6px;`) so percentages, `₹` amounts, and `×` buttons stay 100% visible at `360px`.
+- Styled `.news-item-compact` as stacked block rows and added `-webkit-overflow-scrolling: touch; max-width: 100%;` to `.table-wrap` plus `svg.chart-svg { max-width: 100%; }`.
 
 ### 3. SVG Chart Label Spacing (`js/charts.js`)
 - Adjusted `drawRSIGauge` scale label coordinates (`y: cy + 14`, `H: 116`) to eliminate arc overlap on `0`.
@@ -153,7 +155,7 @@ All files are verified in the filesystem:
 - Increased `drawProjectionChart` `PAD.right` (`175`) with clean label truncation so Multi-Year Growth Trajectory labels never clip on the right edge.
 
 ### 4. Browser Re-Verification (`http://localhost:8080/`)
-- Verified all fixes on both Desktop (`1440×900`) and Mobile (`390×844`) across all five sections with zero horizontal overflow or overlap.
+- Verified all fixes on both Desktop (`1440×900`) and Mobile (`360×800`) across all five sections with zero horizontal overflow, clipping, or overlap.
 
 ---
 

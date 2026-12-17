@@ -10,6 +10,9 @@
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-card);
   padding: var(--space-5);
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
   transition: box-shadow var(--duration-normal) var(--ease-out);
 }
 
@@ -21,7 +24,14 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-3);
   margin-bottom: var(--space-4);
+}
+
+.card-header > div:first-child {
+  flex: 1 1 220px;
+  min-width: 0;
 }
 
 .card-title {
@@ -795,6 +805,8 @@
 
 .bucket-name-input {
   flex: 1;
+  min-width: 0;
+  width: 100%;
   padding: var(--space-1) var(--space-2);
   border: 1px solid transparent;
   border-radius: var(--radius-sm);
@@ -833,6 +845,7 @@
   height: 20px;
   border: none;
   border-radius: var(--radius-full);
+  flex-shrink: 0;
   background: transparent;
   color: var(--ink-muted);
   cursor: pointer;
@@ -1045,6 +1058,27 @@
 
 .watchlist-change.gain { color: var(--delta-gain); }
 .watchlist-change.loss { color: var(--delta-loss); }
+
+svg.chart-svg {
+  max-width: 100%;
+  height: auto;
+  display: block;
+}
+
+@media (max-width: 600px) {
+  .bucket-row {
+    padding: var(--space-2);
+    gap: 6px;
+  }
+  .bucket-row .bucket-pct-input {
+    width: 44px;
+    padding: 4px;
+  }
+  .bucket-row .budget-slider-value {
+    min-width: auto;
+    font-size: var(--text-xs);
+  }
+}
 
 /* ---- Empty state ---- */
 .empty-state {
